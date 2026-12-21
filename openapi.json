@@ -4,7 +4,7 @@
     "title": "CrowdIntel API",
     "version": "1.1.0",
     "summary": "Read-only on-chain Polymarket smart-money intelligence.",
-    "description": "The CrowdIntel API is a public, **read-only** intelligence API — free to test on every plan — over CrowdIntel's Polymarket smart-money data: whale signals, wallet intel, leaderboards, curated wallet cohorts, market sentiment, on-chain trades, sybil clusters, investigations, a live on-demand market analyze object, plus two write endpoints (webhook subscriptions and backtest jobs).\n\n## Authentication\n\nEvery request requires a bearer API key:\n\n```\nAuthorization: Bearer cint_api_xxxxxxxxxxxxxxxxxxxxxxxx\n```\n\nKeys are minted in the dashboard at `/settings/api` — free on every plan, no credit card. Keys are secrets — never expose them in a browser. The API is server-to-server only and sends no CORS headers.\n\n## Tiers\n\n**Every endpoint is reachable on every tier, including free.** A key resolves to a tier from the owner's subscription, and the tier decides throughput — not which endpoints answer.\n\n| Tier | Plan | Hourly | Monthly | Backtest runs | Webhooks |\n|------|------|--------|---------|---------------|----------|\n| `free` | Free ($0, no card) | 50/hr | 500/mo | 3/mo | 1 |\n| `terminal` | Terminal ($99/mo) | 1,000/hr | 50,000/mo | uncapped | 10 |\n| `terminal_pro` | Terminal Pro ($299/mo) | 5,000/hr | 250,000/mo | uncapped | 10 |\n\nTerminal Pro additionally carries a commercial license. Backtest jobs are also capped by in-flight concurrency (1 on free, 3 on paid). A `403 forbidden` means a per-plan allowance is exhausted (e.g. the webhook count), not that an endpoint is locked.\n\n## Rate limits\n\nLimits are enforced as **rolling hourly AND monthly** windows; whichever is hit first returns `429`. There is no overage billing and no metered top-ups. Every response that reaches a handler — plus the `429` itself — carries:\n\n- `X-RateLimit-Limit` — the binding window's cap\n- `X-RateLimit-Remaining` — calls left in the binding window\n- `X-RateLimit-Reset` — Unix epoch seconds when the binding window frees a slot\n\nA `429` additionally sets `Retry-After` (seconds). `401` and `403` are rejected before the limiter runs and carry **no** `X-RateLimit-*` headers.\n\n## Conventions\n\n- **JSON casing:** all responses are `snake_case`.\n- **Errors:** `{ \"error\": { \"code\", \"message\", \"request_id\" } }` with the matching HTTP status. The `request_id` is echoed in the `X-Request-Id` header.\n- **Cursor pagination:** cursor-paginated list endpoints return `{ \"data\": [...], \"next_cursor\": \"...\" }`. A few bounded collections use a named key instead (e.g. `{ \"webhooks\": [...] }`, `{ \"clusters\": [...] }`) — check each operation's response schema. Pass the opaque `next_cursor` back as `?cursor=` to fetch the next page; `next_cursor` is `null` on the last page. Hard `limit` and max-depth caps apply.\n- **Freshness:** near-real-time, a few minutes behind chain (indexer lag). No hard SLA on self-serve tiers.\n\n## Bundled MCP server\n\nEvery plan bundles the CrowdIntel MCP server (18 read-only tools, `cint_mcp_` keys) as the agent-native channel into Claude Desktop, Cursor, Zed, or any MCP client — 20 calls/day free, 300 on Terminal, 1,500 on Terminal Pro.",
+    "description": "The CrowdIntel API is a public, **read-only** intelligence API — free to test on every plan — over CrowdIntel's Polymarket smart-money data: whale signals, wallet intel, leaderboards, curated wallet cohorts, market sentiment, on-chain trades, sybil clusters, investigations, a live on-demand market analyze object, plus two write endpoints (webhook subscriptions and backtest jobs).\n\n## Authentication\n\nEvery request requires a bearer API key:\n\n```\nAuthorization: Bearer cint_api_xxxxxxxxxxxxxxxxxxxxxxxx\n```\n\nKeys are minted in the dashboard at `/settings/api` — free on every plan, no credit card. Keys are secrets — never expose them in a browser. The API is server-to-server only and sends no CORS headers.\n\n## Tiers\n\n**Every endpoint is reachable on every tier, including free — with two exceptions:** the bulk-export endpoints `/v1/data/latest` and `/v1/data/latest.parquet` require the `terminal` tier (they hand out a licensed, watermarked Parquet file). A key resolves to a tier from the owner's subscription, and the tier decides throughput — not which endpoints answer.\n\n| Tier | Plan | Hourly | Monthly | Backtest runs | Webhooks |\n|------|------|--------|---------|---------------|----------|\n| `free` | Free ($0, no card) | 50/hr | 500/mo | 3/mo | 1 |\n| `terminal` | Terminal ($99/mo) | 1,000/hr | 50,000/mo | uncapped | 10 |\n| `terminal_pro` | Terminal Pro ($299/mo) | 5,000/hr | 250,000/mo | uncapped | 10 |\n\nTerminal Pro additionally carries a commercial license. Backtest jobs are also capped by in-flight concurrency (1 on free, 3 on paid). A `403 forbidden` means a per-plan allowance is exhausted (e.g. the webhook count), not that an endpoint is locked.\n\n## Rate limits\n\nLimits are enforced as **rolling hourly AND monthly** windows; whichever is hit first returns `429`. There is no overage billing and no metered top-ups. Every response that reaches a handler — plus the `429` itself — carries:\n\n- `X-RateLimit-Limit` — the binding window's cap\n- `X-RateLimit-Remaining` — calls left in the binding window\n- `X-RateLimit-Reset` — Unix epoch seconds when the binding window frees a slot\n\nA `429` additionally sets `Retry-After` (seconds). `401` and `403` are rejected before the limiter runs and carry **no** `X-RateLimit-*` headers.\n\n## Conventions\n\n- **JSON casing:** all responses are `snake_case`.\n- **Errors:** `{ \"error\": { \"code\", \"message\", \"request_id\" } }` with the matching HTTP status. The `request_id` is echoed in the `X-Request-Id` header.\n- **Cursor pagination:** cursor-paginated list endpoints return `{ \"data\": [...], \"next_cursor\": \"...\" }`. A few bounded collections use a named key instead (e.g. `{ \"webhooks\": [...] }`, `{ \"clusters\": [...] }`) — check each operation's response schema. Pass the opaque `next_cursor` back as `?cursor=` to fetch the next page; `next_cursor` is `null` on the last page. Hard `limit` and max-depth caps apply.\n- **Freshness:** near-real-time, a few minutes behind chain (indexer lag). No hard SLA on self-serve tiers.\n\n## Bundled MCP server\n\nEvery plan bundles the CrowdIntel MCP server (31 read-only tools, `cint_mcp_` keys) as the agent-native channel into Claude Desktop, Cursor, Zed, or any MCP client — 20 calls/day free, 300 on Terminal, 1,500 on Terminal Pro.",
     "contact": {
       "name": "CrowdIntel",
       "url": "https://crowdintel.xyz/pricing"
@@ -2769,6 +2769,340 @@
           }
         }
       }
+    },
+    "/v1/screener": {
+      "get": {
+        "tags": [
+          "Wallets"
+        ],
+        "operationId": "screenWallets",
+        "summary": "Server-side wallet screener — rank every indexed wallet by any column",
+        "description": "**Min tier: `free`.** Ranks every indexed wallet by any exposed screener column with min/max bounds, a human/bot/maker filter and an activity-recency filter. Free pages to 25 rows, Terminal to 500, Terminal Pro to 1000.\n\nTwo honesty rules: a NULL field **fails** a bound and a NULL sort column **excludes** the row (a wallet with no recorded PnL never satisfies `min_pnl`), and `meta.empty_columns` lists requested columns whose writer is not deployed yet — sorting by one legitimately returns an empty page.",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "description": "Full encoded screen state (opaque). Any other param overrides the decoded value.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Column to rank by.",
+            "schema": {
+              "type": "string",
+              "default": "pnl"
+            }
+          },
+          {
+            "name": "dir",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            }
+          },
+          {
+            "name": "trader_kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "any",
+                "human",
+                "bot",
+                "maker",
+                "unknown"
+              ],
+              "default": "any"
+            }
+          },
+          {
+            "name": "active_within",
+            "in": "query",
+            "description": "Wallet's most recent fill within this window.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "24h",
+                "7d",
+                "30d"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Specialists only: at least 10 resolved bets in this market category and positive category PnL. Category stats are rebuilt daily from the position ledger; returns 400 while the last rebuild is older than 72 hours.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "any",
+                "crypto",
+                "sports",
+                "geopolitics",
+                "us-politics",
+                "finance",
+                "tech",
+                "entertainment",
+                "social-media",
+                "science"
+              ],
+              "default": "any"
+            }
+          },
+          {
+            "name": "min_<col> / max_<col>",
+            "in": "query",
+            "description": "Numeric bounds on any numeric screener column (e.g. `min_pnl`, `max_spread`).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "columns",
+            "in": "query",
+            "description": "CSV of columns to return.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Opaque keyset cursor from `next_cursor`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A ranked page of wallets plus the screen that produced it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true,
+                        "description": "One wallet row; the keys are the resolved `columns`."
+                      }
+                    },
+                    "next_cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "`state` (replay this exact screen), `sort`, `dir`, `columns`, `empty_columns`, `depth_cap`, `tier`."
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "next_cursor"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/v1/data/latest": {
+      "get": {
+        "tags": [
+          "Utility"
+        ],
+        "operationId": "getLatestDataset",
+        "summary": "Latest weekly Parquet export — signed, watermarked download",
+        "description": "**Min tier: `terminal`.** Redirects (307) to the current weekly Parquet of indexed fills, with a per-licensee forensic watermark and a 24-hour signed URL. Add `?format=json` for the URL as JSON instead of a redirect.\n\nThis is the bulk-download channel; the JSON endpoints are the API.",
+        "responses": {
+          "200": {
+            "description": "`?format=json` — the signed download URL as JSON (also returned when redirects are not followed).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "tier": {
+                      "$ref": "#/components/schemas/ApiTier"
+                    },
+                    "user_id": {
+                      "type": "string"
+                    },
+                    "watermark": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "Per-licensee forensic watermark embedded in the file."
+                    },
+                    "file_name": {
+                      "type": "string"
+                    },
+                    "download_url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "expires_in_seconds": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "Redirect to the signed, watermarked Parquet URL. Carries `X-CrowdIntel-Licensee` and `X-CrowdIntel-Export-Epoch`.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "X-CrowdIntel-Licensee": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-CrowdIntel-Export-Epoch": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Key's tier is below `terminal`."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "description": "`delivery_unavailable` — the dataset bucket is not configured."
+          }
+        }
+      }
+    },
+    "/v1/data/latest.parquet": {
+      "get": {
+        "tags": [
+          "Utility"
+        ],
+        "operationId": "getLatestDatasetParquet",
+        "summary": "Alias of /v1/data/latest that names the file format",
+        "description": "**Min tier: `terminal`.** Identical handler and response to `/v1/data/latest`; the `.parquet` suffix exists so the URL states the format. Preserves `?format=json`.",
+        "responses": {
+          "200": {
+            "description": "`?format=json` — the signed download URL as JSON (also returned when redirects are not followed).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "tier": {
+                      "$ref": "#/components/schemas/ApiTier"
+                    },
+                    "user_id": {
+                      "type": "string"
+                    },
+                    "watermark": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "Per-licensee forensic watermark embedded in the file."
+                    },
+                    "file_name": {
+                      "type": "string"
+                    },
+                    "download_url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "expires_in_seconds": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "Redirect to the signed, watermarked Parquet URL. Carries `X-CrowdIntel-Licensee` and `X-CrowdIntel-Export-Epoch`.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "X-CrowdIntel-Licensee": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-CrowdIntel-Export-Epoch": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Key's tier is below `terminal`."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "description": "`delivery_unavailable` — the dataset bucket is not configured."
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3938,6 +4272,7 @@
                   "rate_limited",
                   "not_found",
                   "bad_request",
+                  "service_unavailable",
                   "internal_error"
                 ]
               },
